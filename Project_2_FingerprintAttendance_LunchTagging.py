@@ -20,16 +20,11 @@ data_katering = []
 
 
 # =====================================================================
-# 2. SUBPROGRAM BANTUAN & INPUT JAM SIMULASI
+# 2. SUBPROGRAM PENCARIAN DATA & JAM REAL-TIME
 # =====================================================================
 
-def minta_jam_simulasi():
-    while True:
-        jam_teks = input("Masukkan jam simulasi (HH:MM, contoh 08:30): ").strip()
-        try:
-            return datetime.strptime(jam_teks, "%H:%M").time()
-        except ValueError:
-            print("-> Format jam salah! Gunakan format HH:MM (contoh: 08:30 atau 17:15).")
+def ambil_jam_realtime():
+    return datetime.now().time()
 
 
 def cari_nama_pegawai(nip_cari):
@@ -90,7 +85,7 @@ def proses_konfirmasi_katering(nip_pegawai, nama_pegawai, waktu_scan, jam_9_pagi
             print("-> Katering: Jatah makan siang TERKONFIRMASI.")
         else:
             data_katering.append([nip_pegawai, nama_pegawai, "tidak", "tidak", "-"])
-            print("-> Katering: Tidak pesan makan siang (mengurangi food waste).")
+            print("-> Katering: Tidak pesan makan siang.")
     else:
         data_katering.append([nip_pegawai, nama_pegawai, "tidak", "tidak", "-"])
         print("-> Katering: Lewat jam 09:00, tidak masuk kuota makan siang hari ini.")
@@ -131,7 +126,7 @@ def proses_absen_pulang(nip_pegawai, nama_pegawai, waktu_scan):
 
 
 def scan_absensi():
-    print("\n--- SCAN ABSENSI HARIAN (SIMULASI) ---")
+    print("\n--- SCAN ABSENSI HARIAN ---")
     while True:
         lanjut = input("Lakukan scan absensi sekarang? (y/t): ").strip().lower()
         if lanjut != "y":
@@ -145,8 +140,8 @@ def scan_absensi():
             continue
 
         nama_karyawan = cari_nama_pegawai(nip_karyawan)
-        waktu_scan = minta_jam_simulasi()
-        print(f"-> Waktu simulasi: {waktu_scan.strftime('%H:%M')} WIB")
+        waktu_scan = ambil_jam_realtime()
+        print(f"-> Waktu real-time: {waktu_scan.strftime('%H:%M')}")
 
         if cek_sudah_absen_pagi(nip_karyawan):
             proses_absen_pulang(nip_karyawan, nama_karyawan, waktu_scan)
@@ -159,7 +154,7 @@ def scan_absensi():
 # =====================================================================
 
 def ambil_makan_siang():
-    print("\n--- VALIDASI AMBIL MAKAN SIANG (SIMULASI) ---")
+    print("\n--- VALIDASI AMBIL MAKAN SIANG ---")
     while True:
         lanjut = input("Ada karyawan ambil makan siang? (y/t): ").strip().lower()
         if lanjut != "y":
@@ -172,12 +167,12 @@ def ambil_makan_siang():
             print("-> GAGAL: Sidik jari tidak dikenal!\n")
             continue
 
-        waktu_scan = minta_jam_simulasi()
-        jam_mulai = datetime.strptime("12:00", "%H:%M").time()
-        jam_selesai = datetime.strptime("14:00", "%H:%M").time()
+        waktu_scan = ambil_jam_realtime()
+        jam_mulai = datetime.strptime("12:30", "%H:%M").time()
+        jam_selesai = datetime.strptime("16:59", "%H:%M").time()
 
         if waktu_scan < jam_mulai or waktu_scan > jam_selesai:
-            print("-> INFO: Di luar jam makan siang (12:00 - 14:00 WIB).\n")
+            print("-> INFO: Di luar jam makan siang (12:30 - 16:59 WIB).\n")
             continue
 
         ditemukan = False
@@ -187,11 +182,11 @@ def ambil_makan_siang():
                 if item[2] != "ya":
                     print(f"-> DITOLAK: {item[1]} tidak punya kuota makan siang hari ini.\n")
                 elif item[3] == "sudah":
-                    print(f"-> DITOLAK (DOUBLE CLAIM): {item[1]} sudah ambil jam {item[4]} WIB!\n")
+                    print(f"-> DITOLAK (DOUBLE CLAIM): {item[1]} sudah ambil jam {item[4]}!\n")
                 else:
                     item[3] = "sudah"
                     item[4] = waktu_scan.strftime("%H:%M")
-                    print(f"-> BERHASIL: Silakan ambil makan siang, {item[1]} ({item[4]} WIB).\n")
+                    print(f"-> BERHASIL: Silakan ambil makan siang, {item[1]} ({item[4]}).\n")
                 break
 
         if not ditemukan:
@@ -211,7 +206,7 @@ def tampilkan_rekap():
         print("Belum ada data absensi yang tercatat.")
     else:
         for nomor, data in enumerate(log_absensi, start=1):
-            print(f"{nomor}. {data[1]} | Jenis: {data[2]} | Jam: {data[3]} WIB | Status: {data[4]}")
+            print(f"{nomor}. {data[1]} | Jenis: {data[2]} | Jam: {data[3]} | Status: {data[4]}")
 
     print("\n" + "=" * 45)
     print("=== REKAP KUOTA KATERING HARI INI ===")
@@ -235,24 +230,26 @@ def tampilkan_rekap():
 # 7. PROGRAM UTAMA DENGAN MENU
 # =====================================================================
 
-print("=== PROGRAM SISTEM ABSENSI & KATERING OTOMATIS (VERSI SIMULASI) ===")
-daftar_sidik_jari()
+print("=== PROGRAM SISTEM ABSENSI & KATERING OTOMATIS ===")
 
 while True:
     print("\n=== MENU UTAMA ===")
-    print("1. Scan Absensi (Pagi / Pulang)")
-    print("2. Validasi Ambil Makan Siang")
-    print("3. Lihat Rekap Sementara")
-    print("4. Selesai & Tampilkan Rekap Akhir")
-    pilih = input("Pilih menu (1/2/3/4): ").strip()
+    print("1. Pendataan Sidik Jari")
+    print("2. Scan Absensi (Pagi / Pulang)")
+    print("3. Validasi Ambil Makan Siang")
+    print("4. Lihat Rekap Sementara")
+    print("5. Selesai & Tampilkan Rekap Akhir")
+    pilih = input("Pilih menu (1/2/3/4/5): ").strip()
 
     if pilih == "1":
-        scan_absensi()
+        daftar_sidik_jari()
     elif pilih == "2":
-        ambil_makan_siang()
+        scan_absensi()
     elif pilih == "3":
-        tampilkan_rekap()
+        ambil_makan_siang()
     elif pilih == "4":
+        tampilkan_rekap()
+    elif pilih == "5":
         tampilkan_rekap()
         break
     else:
